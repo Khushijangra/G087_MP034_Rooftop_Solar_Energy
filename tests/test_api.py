@@ -2,13 +2,38 @@ from app.main import app
 from fastapi.testclient import TestClient
 import pytest
 
+import json
+import logging
+import app.main as api
+
 client = TestClient(app)
 
+def test_health_endpoint(monkeypatch):
+    monkeypatch.setattr(api, "model", object())
 
-def test_health_endpoint():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_health_endpoint_reports_model_not_ready(monkeypatch, caplog):
+    monkeypatch.setattr(api, "model", None)
+
+    with caplog.at_level(logging.WARNING, logger="mp034_api"):
+        response = client.get("/health")
+
+    assert response.status_code == 503
+
+    log_records = [
+        json.loads(record.getMessage())
+        for record in caplog.records
+        if record.name == "mp034_api"
+    ]
+    assert any(
+        record.get("event") == "readiness_failure"
+        for record in log_records
+    )
+
 
 
 def test_predict_endpoint_valid():
