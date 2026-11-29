@@ -12,6 +12,8 @@ import joblib
 import pandas as pd
 from pydantic import BaseModel, Field
 
+
+
 # Setup JSON structured logger per Section 9
 logger = logging.getLogger("mp034_api")
 logger.setLevel(logging.INFO)
@@ -68,7 +70,18 @@ class PredictionResponse(BaseModel):
 
 
 @app.get("/health")
+@app.get("/health")
 def health():
+    if model is None:
+        logger.warning(json.dumps({
+            "event": "readiness_failure",
+            "reason": "model_not_loaded",
+            "status_code": 503,
+        }))
+        raise HTTPException(
+            status_code=503,
+            detail="Model not loaded",
+        )
     return {"status": "ok"}
 
 
